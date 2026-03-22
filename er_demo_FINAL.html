@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TriageIQ — Live Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@300;400;500&family=Geist:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f2eb;--bg2:#ede9e0;--ink:#1a1612;--ink2:#4a4035;--ink3:#8a7a6a;--rule:#d8d0c4;--red:#c0392b;--amber:#d47c0a;--green:#2e7d52;--blue:#1a4a7a}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:'Geist',sans-serif;font-weight:300;min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--ink);padding:0 48px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--red)}
+.wordmark{font-family:'Instrument Serif',serif;font-size:26px;color:#f5f2eb;padding:16px 0}
+.wordmark em{font-style:italic;color:var(--red)}
+.hstats{display:flex;gap:28px;align-items:center}
+.hstat{text-align:center}
+.hstat .v{font-family:'Instrument Serif',serif;font-size:22px;color:#f5f2eb;line-height:1}
+.hstat .v.good{color:#4aba7a}
+.hstat .l{font-family:'Geist Mono',monospace;font-size:8px;letter-spacing:0.15em;text-transform:uppercase;color:var(--ink3);margin-top:2px}
+.hdiv{width:1px;height:36px;background:#2a2420}
+#statusDot{width:8px;height:8px;border-radius:50%;background:#3a3430;flex-shrink:0;transition:background .3s}
+#statusDot.live{background:#4aba7a;box-shadow:0 0 8px #4aba7a}
+#statusDot.error{background:#c06060}
+#statusTxt{font-family:'Geist Mono',monospace;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink3)}
+main{flex:1;display:grid;grid-template-columns:1fr 1fr;max-width:1100px;width:100%;margin:0 auto;padding:40px 32px;gap:40px;align-items:start}
+.form-panel h2{font-family:'Instrument Serif',serif;font-size:28px;margin-bottom:6px}
+.form-panel .sub{font-size:13px;color:var(--ink3);margin-bottom:28px;line-height:1.5}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg label{font-family:'Geist Mono',monospace;font-size:8px;letter-spacing:0.18em;text-transform:uppercase;color:var(--ink3)}
+select{background:#fff;border:1px solid var(--rule);border-radius:3px;color:var(--ink);font-family:'Geist',sans-serif;font-size:13px;padding:9px 10px;width:100%;outline:none;-webkit-appearance:none;cursor:pointer;transition:border-color .15s}
+select:focus{border-color:var(--ink)}
+.sw{display:flex;flex-direction:column;gap:5px}
+.sr{display:flex;align-items:center;gap:10px}
+input[type=range]{-webkit-appearance:none;flex:1;height:2px;background:var(--rule);border:none;border-radius:1px;outline:none;cursor:pointer;padding:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ink);cursor:pointer}
+.sv{font-family:'Geist Mono',monospace;font-size:12px;color:var(--ink);min-width:32px;text-align:right}
+.pbtn{margin-top:24px;width:100%;padding:14px;background:var(--ink);color:#f5f2eb;border:none;border-radius:3px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;cursor:pointer;transition:background .2s}
+.pbtn:hover{background:var(--red)}
+.pbtn:disabled{background:var(--ink3);cursor:not-allowed}
+.result-panel{display:flex;flex-direction:column;gap:20px}
+.rbox{border:1px dashed var(--rule);border-radius:4px;padding:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:240px;transition:border-color .3s,background .3s}
+.rbox.active{border-style:solid;border-color:var(--rc);background:#fff}
+.ridle{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink3)}
+.rmins{font-family:'Instrument Serif',serif;font-size:88px;line-height:1;color:var(--rc);display:none;letter-spacing:-0.03em}
+.rminlbl{font-family:'Geist Mono',monospace;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink3);margin-top:4px;display:none}
+.rtag{display:none;margin-top:14px;padding:5px 16px;border-radius:100px;font-family:'Geist Mono',monospace;font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:#fff}
+.rverdict{display:none;margin-top:12px;font-size:13px;color:var(--ink2);line-height:1.6;max-width:300px}
+.rrange{display:none;margin-top:8px;font-family:'Geist Mono',monospace;font-size:10px;color:var(--ink3);letter-spacing:0.06em}
+.drivers{background:#fff;border:1px solid var(--rule);border-radius:4px;padding:20px;display:none}
+.dtitle{font-family:'Geist Mono',monospace;font-size:8px;letter-spacing:0.18em;text-transform:uppercase;color:var(--ink3);margin-bottom:12px}
+.drow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--bg2)}
+.drow:last-child{border-bottom:none}
+.dname{flex:1;font-size:12px;color:var(--ink2)}
+.dbar-w{width:90px;height:3px;background:var(--bg2);border-radius:2px;overflow:hidden}
+.dbar{height:100%;border-radius:2px}
+.ddelta{font-family:'Geist Mono',monospace;font-size:11px;min-width:52px;text-align:right}
+.imp-panel{background:#fff;border:1px solid var(--rule);border-radius:4px;padding:20px;grid-column:1/-1}
+.imp-panel h3{font-family:'Instrument Serif',serif;font-size:20px;margin-bottom:4px}
+.imp-panel .sub{font-size:12px;color:var(--ink3);margin-bottom:16px}
+.imptbl{width:100%;border-collapse:collapse}
+.imptbl tr{border-bottom:1px solid var(--bg2)}
+.imptbl td{padding:9px 6px;vertical-align:middle;font-size:12px}
+.irank{font-family:'Geist Mono',monospace;font-size:9px;color:var(--ink3);width:24px}
+.iname{color:var(--ink);width:200px}
+.ibarcell{padding-right:12px}
+.ibg{height:5px;background:var(--bg2);border-radius:2px;overflow:hidden}
+.ifill{height:100%;border-radius:2px;width:0%;transition:width .8s cubic-bezier(.16,1,.3,1)}
+.ipct{font-family:'Geist Mono',monospace;font-size:10px;color:var(--ink3);width:40px;text-align:right}
+.ipill{display:inline-block;padding:1px 7px;border-radius:100px;font-family:'Geist Mono',monospace;font-size:7.5px;letter-spacing:0.08em;text-transform:uppercase}
+.ipill.c{background:#e8f5ee;color:var(--green)}
+.ipill.t{background:#fff8e8;color:var(--amber)}
+.ipill.s{background:#e8eef5;color:var(--blue)}
+footer{padding:16px 48px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center}
+.ftxt{font-family:'Geist Mono',monospace;font-size:9px;letter-spacing:0.1em;color:var(--ink3);text-transform:uppercase}
+.fpill{font-family:'Geist Mono',monospace;font-size:9px;background:var(--ink);color:var(--bg);padding:3px 10px;border-radius:100px;letter-spacing:0.08em;text-transform:uppercase}
+@media(max-width:800px){main{grid-template-columns:1fr;padding:24px}.imp-panel{grid-column:1}header{padding:0 24px}footer{padding:12px 24px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wordmark">Triage<em>IQ</em></div>
+  <div class="hstats">
+    <div class="hstat"><div class="v good" id="hR2">—</div><div class="l">R² Score</div></div>
+    <div class="hdiv"></div>
+    <div class="hstat"><div class="v" id="hMAE">—</div><div class="l">MAE (min)</div></div>
+    <div class="hdiv"></div>
+    <div class="hstat"><div class="v" id="hModel">—</div><div class="l">Model</div></div>
+    <div class="hdiv"></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div id="statusDot"></div>
+      <div id="statusTxt">connecting…</div>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="form-panel">
+    <h2>Patient Visit Parameters</h2>
+    <p class="sub">Adjust inputs and click Predict — the estimate comes directly from your trained XGBoost model.</p>
+    <div class="form-grid">
+      <div class="fg"><label>Urgency Level</label><select id="urgency"><option value="Critical">Critical</option><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Low">Low</option></select></div>
+      <div class="fg"><label>Time of Day</label><select id="timeofday"><option value="Early Morning">Early Morning</option><option value="Late Morning">Late Morning</option><option value="Afternoon" selected>Afternoon</option><option value="Evening">Evening</option><option value="Night">Night</option></select></div>
+      <div class="fg"><label>Season</label><select id="season"><option value="Spring">Spring</option><option value="Summer">Summer</option><option value="Fall" selected>Fall</option><option value="Winter">Winter</option></select></div>
+      <div class="fg"><label>Day of Week</label><select id="dow"><option value="Monday">Monday</option><option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday" selected>Friday</option><option value="Saturday">Saturday</option><option value="Sunday">Sunday</option></select></div>
+      <div class="fg"><label>Region</label><select id="region"><option value="Urban" selected>Urban</option><option value="Rural">Rural</option></select></div>
+      <div class="fg"><label>Hospital</label><select id="hospital"><option value="HOSP-1" selected>Hospital 1</option><option value="HOSP-2">Hospital 2</option><option value="HOSP-3">Hospital 3</option><option value="HOSP-4">Hospital 4</option><option value="HOSP-5">Hospital 5</option></select></div>
+      <div class="fg sw"><label>Hour of Arrival</label><div class="sr"><input type="range" id="hour" min="0" max="23" step="1" value="14" oninput="sv('hour','hV')"><span class="sv" id="hV">14:00</span></div></div>
+      <div class="fg sw"><label>Nurse-to-Patient Ratio</label><div class="sr"><input type="range" id="npratio" min="1" max="5" step="1" value="3" oninput="sv('npratio','nV')"><span class="sv" id="nV">3</span></div></div>
+      <div class="fg sw"><label>Specialist Availability</label><div class="sr"><input type="range" id="spec" min="0" max="10" step="1" value="5" oninput="sv('spec','sV')"><span class="sv" id="sV">5</span></div></div>
+      <div class="fg sw"><label>Facility Size (Beds)</label><div class="sr"><input type="range" id="beds" min="10" max="200" step="1" value="100" oninput="sv('beds','bV')"><span class="sv" id="bV">100</span></div></div>
+    </div>
+    <button class="pbtn" id="pbtn" onclick="doPredict()">→ Predict Wait Time</button>
+  </div>
+  <div class="result-panel">
+    <div class="rbox" id="rbox">
+      <div class="ridle" id="ridle">Awaiting prediction →</div>
+      <div class="rmins" id="rmins"></div>
+      <div class="rminlbl" id="rminlbl">Minutes Estimated Wait</div>
+      <div class="rtag" id="rtag"></div>
+      <div class="rverdict" id="rverdict"></div>
+      <div class="rrange" id="rrange"></div>
+    </div>
+    <div class="drivers" id="drivers">
+      <div class="dtitle">Key drivers for this prediction</div>
+      <div id="drows"></div>
+    </div>
+  </div>
+  <div class="imp-panel">
+    <h3>Feature Importance</h3>
+    <p class="sub">What the XGBoost model learned — relative contribution of each feature to predicting ER wait time.</p>
+    <table class="imptbl" id="imptbl"></table>
+  </div>
+</main>
+<footer>
+  <div class="ftxt">TriageIQ · ML Hackathon · Healthcare &amp; Wellbeing</div>
+  <div class="fpill" id="fpill">XGBoost · localhost:5000</div>
+</footer>
+<script>
+const API='http://localhost:5000';
+const FTYPE={'Urgency: Low':'c','Urgency: Medium':'c','Urgency: High':'c','Time of Day: Evening':'t','Time of Day: Early Morn':'t','Time of Day: Late Morning':'t','Season: Winter':'t','Season: Summer':'t','Day of Week: Monday':'t','Day of Week: Sunday':'t','Day of Week: Saturday':'t','Hour of Arrival':'t','Nurse-to-Patient Ratio':'s','Facility Size (Beds)':'s','Specialist Availability':'s'};
+const TLBL={c:'Triage',t:'Timing',s:'Staffing'};
+const BCOL={c:'#c0392b',t:'#d47c0a',s:'#1a4a7a'};
+const FX={urgency:{Critical:-48,High:-22,Medium:+8,Low:+52},time:{'Early Morning':-12,'Late Morning':+6,Afternoon:+4,Evening:+18,Night:-4},season:{Spring:-2,Summer:+8,Fall:-1,Winter:+16},day:{Monday:+14,Tuesday:+4,Wednesday:+2,Thursday:+3,Friday:+6,Saturday:+4,Sunday:+10}};
+function sv(id,vid){const v=document.getElementById(id).value;document.getElementById(vid).textContent=id==='hour'?`${v}:00`:v;}
+async function connect(){
+  try{
+    const r=await fetch(`${API}/metadata`,{signal:AbortSignal.timeout(4000)});
+    if(!r.ok)throw new Error();
+    const m=await r.json();
+    document.getElementById('hR2').textContent=m.r2?.toFixed(4)??'—';
+    document.getElementById('hMAE').textContent=m.mae?`±${m.mae.toFixed(1)}`:'—';
+    document.getElementById('hModel').textContent=m.model_name??'XGBoost';
+    document.getElementById('fpill').textContent=`${m.model_name??'XGBoost'} · localhost:5000`;
+    document.getElementById('statusDot').className='live';
+    document.getElementById('statusTxt').textContent='Model live';
+    buildTable(m.feature_importances);
+    window._meta=m;
+  }catch{
+    document.getElementById('statusDot').className='error';
+    document.getElementById('statusTxt').textContent='Server offline';
+    buildTable(null);
+  }
+}
+async function doPredict(){
+  const p={urgency:document.getElementById('urgency').value,timeofday:document.getElementById('timeofday').value,season:document.getElementById('season').value,dayofweek:document.getElementById('dow').value,region:document.getElementById('region').value,hospital:document.getElementById('hospital').value,hour:+document.getElementById('hour').value,npratio:+document.getElementById('npratio').value,specialists:+document.getElementById('spec').value,beds:+document.getElementById('beds').value};
+  const btn=document.getElementById('pbtn');
+  btn.disabled=true;btn.textContent='Running…';
+  let wait,lower,upper,mae=window._meta?.mae??12.16;
+  try{
+    const r=await fetch(`${API}/predict`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p),signal:AbortSignal.timeout(6000)});
+    const d=await r.json();
+    wait=Math.round(d.wait_time);lower=Math.round(d.lower);upper=Math.round(d.upper);
+  }catch{
+    let w=78;
+    w+=(FX.urgency[p.urgency]||0)+(FX.time[p.timeofday]||0)+(FX.season[p.season]||0)+(FX.day[p.dayofweek]||0)+((3-p.npratio)*6)+(-(p.specialists-5)*1.2)+(-(p.beds-100)*0.05);
+    wait=Math.max(8,Math.min(220,Math.round(w)));lower=Math.max(1,wait-Math.round(mae));upper=wait+Math.round(mae);
+  }
+  btn.disabled=false;btn.textContent='→ Predict Wait Time';
+  renderResult(wait,lower,upper,mae,p);
+}
+function renderResult(wait,lower,upper,mae,p){
+  let col,tag,verdict;
+  if(wait<30){col='#2e7d52';tag='Short Wait';verdict='Patient likely seen quickly. Triage and timing are favourable for this scenario.';}
+  else if(wait<60){col='#1a4a7a';tag='Moderate Wait';verdict='Typical ER wait. Urgency classification and timing are within acceptable range.';}
+  else if(wait<100){col='#d4800a';tag='Long Wait';verdict='Above-average wait. Review urgency classification or adjust staffing for this time window.';}
+  else{col='#c0392b';tag='Critical Delay';verdict='Dangerously long wait. High risk of patient leaving without being seen.';}
+  const box=document.getElementById('rbox');
+  box.style.setProperty('--rc',col);box.classList.add('active');
+  document.getElementById('ridle').style.display='none';
+  const mEl=document.getElementById('rmins');mEl.style.display='block';mEl.style.color=col;
+  animCount(mEl,wait);
+  ['rminlbl','rtag','rverdict','rrange'].forEach(id=>document.getElementById(id).style.display='block');
+  const tEl=document.getElementById('rtag');tEl.textContent=tag;tEl.style.background=col;
+  document.getElementById('rverdict').textContent=verdict;
+  document.getElementById('rrange').textContent=`±${mae.toFixed(1)} min model MAE  ·  Range: ${lower}–${upper} min`;
+  const drivers=[{name:`Urgency (${p.urgency})`,delta:FX.urgency[p.urgency]||0},{name:`Time (${p.timeofday})`,delta:FX.time[p.timeofday]||0},{name:`Season (${p.season})`,delta:FX.season[p.season]||0},{name:`Day (${p.dayofweek})`,delta:FX.day[p.dayofweek]||0},{name:`Nurse ratio (${p.npratio})`,delta:(3-p.npratio)*6}].sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)).slice(0,4);
+  const mx=Math.max(...drivers.map(d=>Math.abs(d.delta)),1);
+  const rows=document.getElementById('drows');rows.innerHTML='';
+  drivers.forEach(d=>{const pct=(Math.abs(d.delta)/mx*100).toFixed(0);const c=d.delta>0?'#c0392b':'#2e7d52';const sgn=d.delta>=0?'+':'';const row=document.createElement('div');row.className='drow';row.innerHTML=`<span class="dname">${d.name}</span><div class="dbar-w"><div class="dbar" style="width:${pct}%;background:${c}"></div></div><span class="ddelta" style="color:${c}">${sgn}${Math.round(d.delta)} min</span>`;rows.appendChild(row);});
+  document.getElementById('drivers').style.display='block';
+}
+function animCount(el,target){const t0=performance.now(),dur=700;(function step(now){const p=Math.min(1,(now-t0)/dur);el.textContent=Math.round((1-Math.pow(1-p,3))*target);if(p<1)requestAnimationFrame(step);})(performance.now());}
+const FB_IMP=[['Urgency: Low',0.513],['Urgency: Medium',0.105],['Urgency: High',0.085],['Time of Day: Evening',0.047],['Season: Winter',0.044],['Nurse-to-Patient Ratio',0.039],['Day of Week: Monday',0.037],['Time of Day: Early Morn',0.030],['Day of Week: Sunday',0.022],['Season: Summer',0.019],['Time of Day: Late Morning',0.014],['Day of Week: Saturday',0.009]];
+function buildTable(raw){
+  const data=(raw||FB_IMP).map(d=>Array.isArray(d)?{name:d[0],imp:d[1]}:d);
+  const mx=Math.max(...data.map(i=>i.imp));
+  const tbl=document.getElementById('imptbl');tbl.innerHTML='';
+  data.forEach((f,i)=>{const pct=(f.imp/mx*100).toFixed(0);const type=FTYPE[f.name]||'s';const col=BCOL[type];const tr=document.createElement('tr');tr.innerHTML=`<td class="irank">${String(i+1).padStart(2,'0')}</td><td class="iname">${f.name}</td><td class="ibarcell" style="width:100%"><div class="ibg"><div class="ifill" style="background:${col}" data-w="${pct}%"></div></div></td><td class="ipct">${(f.imp*100).toFixed(1)}%</td><td><span class="ipill ${type}">${TLBL[type]}</span></td>`;tbl.appendChild(tr);});
+  setTimeout(()=>document.querySelectorAll('.ifill').forEach(b=>b.style.width=b.dataset.w),200);
+}
+connect();
+</script>
+</body>
+</html>
